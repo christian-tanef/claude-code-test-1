@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rock Paper Scissors</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 1.5rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      letter-spacing: 2px;
+      color: #e94560;
+    }
+
+    #choices {
+      display: flex;
+      gap: 1.2rem;
+    }
+
+    .choice-btn {
+      background: #16213e;
+      border: 2px solid #0f3460;
+      border-radius: 16px;
+      width: 120px;
+      height: 120px;
+      font-size: 3rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      transition: background 0.15s, transform 0.1s, border-color 0.15s;
+      user-select: none;
+    }
+
+    .choice-btn span.label {
+      font-size: 0.75rem;
+      color: #888;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .choice-btn:hover {
+      background: #0f3460;
+      transform: scale(1.06);
+    }
+
+    .choice-btn.selected {
+      border-color: #e94560;
+      background: #0f3460;
+      animation: pulse 0.4s ease;
+    }
+
+    @keyframes pulse {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    #arena {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      min-height: 80px;
+    }
+
+    .arena-side {
+      text-align: center;
+    }
+
+    .arena-side .who {
+      font-size: 0.75rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.3rem;
+    }
+
+    .arena-side .pick {
+      font-size: 3.5rem;
+      min-width: 1.2em;
+      display: inline-block;
+    }
+
+    .vs {
+      font-size: 1.2rem;
+      color: #444;
+      font-weight: bold;
+    }
+
+    #result {
+      font-size: 1.4rem;
+      min-height: 1.6em;
+      color: #a8dadc;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    #result.win  { color: #e94560; }
+    #result.lose { color: #888; }
+    #result.draw { color: #a8dadc; }
+
+    #scores {
+      display: flex;
+      gap: 2rem;
+    }
+
+    .score-box {
+      text-align: center;
+      background: #16213e;
+      border: 1px solid #0f3460;
+      border-radius: 8px;
+      padding: 0.5rem 1.4rem;
+    }
+
+    .score-box .label { color: #888; font-size: 0.8rem; }
+    .score-box .value { font-size: 1.6rem; font-weight: bold; }
+    .score-box.player .value { color: #e94560; }
+    .score-box.draw   .value { color: #888; }
+    .score-box.cpu    .value { color: #a8dadc; }
+
+    #reset {
+      padding: 0.6rem 2rem;
+      font-size: 1rem;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #reset:hover { background: #c73652; }
+  </style>
+</head>
+<body>
+  <h1>Rock Paper Scissors</h1>
+
+  <div id="choices">
+    <button class="choice-btn" data-choice="rock">🪨<span class="label">Rock</span></button>
+    <button class="choice-btn" data-choice="paper">📄<span class="label">Paper</span></button>
+    <button class="choice-btn" data-choice="scissors">✂️<span class="label">Scissors</span></button>
+  </div>
+
+  <div id="arena">
+    <div class="arena-side">
+      <div class="who">You</div>
+      <div class="pick" id="player-pick">—</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="arena-side">
+      <div class="who">CPU</div>
+      <div class="pick" id="cpu-pick">—</div>
+    </div>
+  </div>
+
+  <div id="result">Pick a hand!</div>
+
+  <div id="scores">
+    <div class="score-box player">
+      <div class="label">You</div>
+      <div class="value" id="score-player">0</div>
+    </div>
+    <div class="score-box draw">
+      <div class="label">Draw</div>
+      <div class="value" id="score-draw">0</div>
+    </div>
+    <div class="score-box cpu">
+      <div class="label">CPU</div>
+      <div class="value" id="score-cpu">0</div>
+    </div>
+  </div>
+
+  <button id="reset">Reset Scores</button>
+
+  <script>
+    const EMOJIS   = { rock: '🪨', paper: '📄', scissors: '✂️' };
+    const CHOICES  = ['rock', 'paper', 'scissors'];
+    const BEATS    = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+
+    let scores = { player: 0, draw: 0, cpu: 0 };
+
+    const playerPickEl = document.getElementById('player-pick');
+    const cpuPickEl    = document.getElementById('cpu-pick');
+    const resultEl     = document.getElementById('result');
+    const btns         = document.querySelectorAll('.choice-btn');
+
+    btns.forEach(btn => btn.addEventListener('click', () => play(btn.dataset.choice)));
+
+    document.getElementById('reset').addEventListener('click', () => {
+      scores = { player: 0, draw: 0, cpu: 0 };
+      updateScores();
+      playerPickEl.textContent = '—';
+      cpuPickEl.textContent    = '—';
+      resultEl.textContent     = 'Pick a hand!';
+      resultEl.className       = '';
+      btns.forEach(b => b.classList.remove('selected'));
+    });
+
+    function play(playerChoice) {
+      const cpuChoice = CHOICES[Math.floor(Math.random() * 3)];
+
+      btns.forEach(b => b.classList.remove('selected'));
+      document.querySelector(`[data-choice="${playerChoice}"]`).classList.add('selected');
+
+      playerPickEl.textContent = EMOJIS[playerChoice];
+      cpuPickEl.textContent    = EMOJIS[cpuChoice];
+
+      if (playerChoice === cpuChoice) {
+        resultEl.textContent = "It's a draw!";
+        resultEl.className   = 'draw';
+        scores.draw++;
+      } else if (BEATS[playerChoice] === cpuChoice) {
+        resultEl.textContent = 'You win!';
+        resultEl.className   = 'win';
+        scores.player++;
+      } else {
+        resultEl.textContent = 'CPU wins!';
+        resultEl.className   = 'lose';
+        scores.cpu++;
+      }
+
+      updateScores();
+    }
+
+    function updateScores() {
+      document.getElementById('score-player').textContent = scores.player;
+      document.getElementById('score-draw').textContent   = scores.draw;
+      document.getElementById('score-cpu').textContent    = scores.cpu;
+    }
+  </script>
+</body>
+</html>
